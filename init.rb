@@ -6,10 +6,10 @@
 
 Redmine::Plugin.register :redmine_watcher_filter do
   name 'Redmine Watcher Filter plugin'
-  author 'ayweak'
+  author 'ayweak, sioaji'
   description 'Filter issue watchers by group, role and custom field values.'
   version '5.0.0'
-  url 'https://github.com/ayweak/redmine_watcher_filter'
+  url 'https://github.com/sioaji/redmine_watcher_filter'
   author_url 'https://github.com/ayweak'
   requires_redmine version_or_higher: '6.0.0'
 end

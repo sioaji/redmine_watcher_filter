@@ -4,7 +4,7 @@ Add control that filters issue watchers by group, role and custom field values.
 
 == Screenshots
 
-{Watcher dialog}[https://github.com/ayweak/redmine_watcher_filter/blob/master/doc/images/watcher_dialog.png]
+{Watcher dialog}[https://github.com/sioaji/redmine_watcher_filter/blob/master/doc/images/watcher_dialog.png]
 
 == Compatible
 
@@ -30,7 +30,7 @@ See http://www.redmine.org/projects/redmine/wiki/Plugins
 Or execute following:
 
   $ cd $REDMINE_ROOT/plugins
-  $ git clone https://github.com/ayweak/redmine_watcher_filter.git
+  $ git clone https://github.com/sioaji/redmine_watcher_filter.git
 
 Then, restart your redmine web server.
 
