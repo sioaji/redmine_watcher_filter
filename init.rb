@@ -16,8 +16,6 @@ end
 
 # init.rb is executed inside Rails' to_prepare block,
 # so patches are re-applied correctly after code reloading.
-RedmineWatcherFilter::Hooks
-
 unless WatchersController.ancestors.include?(RedmineWatcherFilter::WatchersControllerPatch)
   WatchersController.prepend RedmineWatcherFilter::WatchersControllerPatch
 end

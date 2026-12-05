@@ -1,9 +1,11 @@
 // -*- coding: utf-8-unix -*-
 
+// JavaScript for the watcher dialog.
+// This file is embedded inline into watchers/_new.html.erb by
+// WatchersHelper#watcher_filter_javascript, so that it works without
+// "rake assets:precompile" on Redmine 6+ (Propshaft).
 // based on redmine v7.0.4 app/assets/javascripts/application-legacy.js (observeSearchfield)
-// Adds custom field value / group / role conditions to the watcher search,
-// and keeps checked users across searches.
-var WatcherFilter = WatcherFilter || {
+window.WatcherFilter = {
     init: function(o) {
         var $field = $('#' + o.fieldId);
         if ($field.length === 0) { return; }
@@ -64,6 +66,12 @@ var WatcherFilter = WatcherFilter || {
             $this.addClass('autocomplete');
             $this.attr('data-value-was', $this.val());
             var check = function() {
+                if (!$.contains(document, $this[0])) {
+                    // dialog content was replaced: stop polling
+                    clearInterval(timer);
+                    timer = null;
+                    return;
+                }
                 var val = $this.val();
                 if ($this.attr('data-value-was') != val) {
                     $this.attr('data-value-was', val);

@@ -11,6 +11,14 @@ title =
 -%>
 <h3 class="title"><%= title %></h3>
 
+<style>
+  #user_search_by_extra_condition p { margin-top: 0; }
+  #user_search_by_extra_condition p:not(:last-child) { margin-bottom: 3px; }
+  #user_search_by_extra_condition input { width: 90%; }
+  #user_search_by_extra_condition select { width: 95%; }
+  #new-watcher-form p.buttons a.toggle-checkboxes { vertical-align: middle; margin-right: 5px; }
+</style>
+
 <%= form_tag(watchables.present? ? watchers_path : watchers_append_path,
              :remote => true,
              :method => :post,
@@ -31,24 +39,22 @@ title =
     <p><%= render_role_select @project %></p>
   </div>
   <%= javascript_tag do %>
-(function() {
-    var options = {
-        fieldId: 'user_search',
-        cfvFieldId: 'user_search_by_cfv',
-        groupFieldId: 'user_search_by_group',
-        roleFieldId: 'user_search_by_role',
-        targetId: 'users_for_watcher',
-        checkboxSelector: 'input[name="watcher[user_ids][]"]',
-        url: '<%= escape_javascript url_for(
-                    :controller => 'watchers',
-                    :action => 'autocomplete_for_user',
-                    :object_type => (watchables.present? ? watchables.first.class.name.underscore : nil),
-                    :object_id => (watchables.present? ? watchables.map(&:id) : nil),
-                    :project_id => @project
-                  ) %>'
-    };
-    WatcherFilter.init(options);
-})();
+<%= watcher_filter_javascript %>
+WatcherFilter.init({
+    fieldId: 'user_search',
+    cfvFieldId: 'user_search_by_cfv',
+    groupFieldId: 'user_search_by_group',
+    roleFieldId: 'user_search_by_role',
+    targetId: 'users_for_watcher',
+    checkboxSelector: 'input[name="watcher[user_ids][]"]',
+    url: <%= raw url_for(
+                   :controller => 'watchers',
+                   :action => 'autocomplete_for_user',
+                   :object_type => (watchables.present? ? watchables.first.class.name.underscore : nil),
+                   :object_id => (watchables.present? ? watchables.map(&:id) : nil),
+                   :project_id => @project
+                 ).to_json %>
+});
   <% end %>
 
   <div id="users_for_watcher">

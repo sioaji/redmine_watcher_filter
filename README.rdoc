@@ -22,6 +22,10 @@ For Redmine 4.x, use the original version (v4.0.0-alpha) of this plugin.
   so that groups (Principal) can be watcher candidates as in Redmine core.
 * Update watcher dialog view and JavaScript based on Redmine 7.0.4
   (object_id for multiple issues, keep checked users across searches).
+* Embed JavaScript and CSS in the watcher dialog, so that no hooks or
+  <tt>rake assets:precompile</tt> are needed.
+* Fix the search URL in the dialog script being HTML-escaped (<tt>&amp;amp;</tt>),
+  which prevented all filters from working.
 
 == Install
 
