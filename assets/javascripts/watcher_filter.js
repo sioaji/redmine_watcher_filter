@@ -47,7 +47,7 @@ window.WatcherFilter = {
                 type: 'get',
                 data: {
                     q: $field.val(),
-                    cfv_q: $('#' + o.cfvFieldId).val(),
+                    cfv: $('#' + o.cfvFieldId).val(),
                     group_id: $('#' + o.groupFieldId).val(),
                     role_id: $('#' + o.roleFieldId).val()
                 },
@@ -60,8 +60,8 @@ window.WatcherFilter = {
             });
         };
 
-        // text fields: poll changes like Redmine's observeSearchfield
-        $(['#' + o.fieldId, '#' + o.cfvFieldId].join(',')).each(function() {
+        // text field: poll changes like Redmine's observeSearchfield
+        $field.each(function() {
             var $this = $(this);
             $this.addClass('autocomplete');
             $this.attr('data-value-was', $this.val());
@@ -89,7 +89,25 @@ window.WatcherFilter = {
         });
 
         // select boxes
-        $('#' + o.groupFieldId + ', #' + o.roleFieldId).on('change', search);
+        $('#' + o.groupFieldId + ', #' + o.roleFieldId + ', #' + o.cfvFieldId).on('change', search);
+
+        // target custom field: narrow down the value list to the chosen field
+        var $cfv = $('#' + o.cfvFieldId);
+        var $allValueGroups = $cfv.children('optgroup').clone();
+        $('#' + o.cfFieldId).on('change', function() {
+            var cfId = $(this).val();
+            var current = $cfv.val();
+            $cfv.children('optgroup').remove();
+            $allValueGroups.filter(function() {
+                return !cfId || $(this).attr('data-cf-id') === cfId;
+            }).clone().appendTo($cfv);
+            $cfv.val(current);
+            if ($cfv.val() !== current) {
+                // the selected value belongs to another field: clear it
+                $cfv.val('');
+                search();
+            }
+        });
 
         // checkbox state tracking
         $form.on('change', o.checkboxSelector, function() {

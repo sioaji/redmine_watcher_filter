@@ -26,6 +26,7 @@ class RedmineWatcherFilter::WatchersControllerTest < Redmine::ControllerTest
     assert_include 'user_search_by_cfv', response.body
     assert_include 'user_search_by_group', response.body
     assert_include 'user_search_by_role', response.body
+    assert_include 'user_search_by_cf', response.body
     assert_include 'window.WatcherFilter', response.body
     assert_include 'WatcherFilter.init', response.body
     # the search URL in the inline script must not be HTML-escaped (&amp;)
@@ -74,9 +75,26 @@ class RedmineWatcherFilter::WatchersControllerTest < Redmine::ControllerTest
     assert ids.any?
   end
 
+  def test_new_dialog_should_list_custom_field_values
+    get :new, :params => {:object_type => 'issue', :object_id => '2'}, :format => 'js', :xhr => true
+    assert_response :success
+    # values are listed per custom field as "<custom_field_id>:<value>"
+    assert_match /data-cf-id=\\?"4\\?"/, response.body
+    assert_include '4:01 42 50 00 00', response.body
+    assert_include '4:01 23 45 67 89', response.body
+  end
+
   def test_filter_by_custom_field_value
-    ids = candidate_ids(:cfv_q => '42 50')
-    assert_equal [2], ids
+    assert_equal [2], candidate_ids(:cfv => '4:01 42 50 00 00')
+  end
+
+  def test_filter_by_custom_field_value_should_be_exact_match
+    assert_equal [], candidate_ids(:cfv => '4:42 50')
+  end
+
+  def test_filter_by_custom_field_value_of_other_field
+    other = UserCustomField.where.not(:id => 4).first
+    assert_equal [], candidate_ids(:cfv => "#{other.id}:01 42 50 00 00")
   end
 
   def test_filters_should_be_combined

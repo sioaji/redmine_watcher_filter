@@ -35,15 +35,16 @@ module RedmineWatcherFilter
     def watcher_filter_add_conditions(scope)
       principals = Principal.table_name
 
-      # custom field value
-      if params[:cfv_q].present?
-        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(params[:cfv_q].to_s)}%"
+      # custom field value: "<custom_field_id>:<value>" (exact match)
+      if params[:cfv].present?
+        cf_id, value = params[:cfv].to_s.split(':', 2)
         customized_ids =
           CustomValue.
             joins(:custom_field).
             merge(CustomField.visible).
-            where(:customized_type => 'Principal').
-            where("LOWER(#{CustomValue.table_name}.value) LIKE LOWER(?)", pattern).
+            where(:customized_type => 'Principal',
+                  :custom_field_id => cf_id.to_i,
+                  :value => value.to_s).
             select(:customized_id)
         scope = scope.where(:id => customized_ids)
       end

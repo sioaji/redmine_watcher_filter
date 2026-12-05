@@ -34,7 +34,8 @@ title =
 
   <p><%= label_tag 'user_search', l(:label_user_search) %><%= text_field_tag 'user_search', nil %></p>
   <div id="user_search_by_extra_condition">
-    <p><%= text_field_tag 'user_search_by_cfv', nil, :placeholder => l(:watcher_filter_custom_field_value) %></p>
+    <p><%= render_custom_field_select %></p>
+    <p><%= render_custom_field_value_select %></p>
     <p><%= render_group_select @project %></p>
     <p><%= render_role_select @project %></p>
   </div>
@@ -42,6 +43,7 @@ title =
 <%= watcher_filter_javascript %>
 WatcherFilter.init({
     fieldId: 'user_search',
+    cfFieldId: 'user_search_by_cf',
     cfvFieldId: 'user_search_by_cfv',
     groupFieldId: 'user_search_by_group',
     roleFieldId: 'user_search_by_role',

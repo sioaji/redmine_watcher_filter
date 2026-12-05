@@ -1,7 +1,8 @@
 # English strings go here for Rails i18n
 en:
-  watcher_filter_custom_field_value: "Custom field value"
+  watcher_filter_custom_field_value: "Select a custom field value"
   watcher_filter_group_select: "Select a group"
   watcher_filter_role_select: "Select a role"
   watcher_filter_not_in_any_group: "Not in any group"
   watcher_filter_button_add_and_continue: "Add and continue"
+  watcher_filter_custom_field_select: "Target custom field (all)"

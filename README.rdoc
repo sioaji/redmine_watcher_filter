@@ -26,6 +26,8 @@ For Redmine 4.x, use the original version (v4.0.0-alpha) of this plugin.
   <tt>rake assets:precompile</tt> are needed.
 * Fix the search URL in the dialog script being HTML-escaped (<tt>&amp;amp;</tt>),
   which prevented all filters from working.
+* Filter by user/group custom field values with drop-down lists
+  (target custom field, then one of its values).
 
 == Install
 
