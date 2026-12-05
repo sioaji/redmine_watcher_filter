@@ -1,47 +1,74 @@
 # -*- coding: utf-8-unix -*-
 
-require_dependency 'watchers_controller'
-
-module WatcherFilter
+module RedmineWatcherFilter
   module WatchersControllerPatch
-    # based on redmine v4.0.0 app/controllers/watchers_controller.rb#L119
+    # based on redmine v7.0.4 app/controllers/watchers_controller.rb
+    # (WatchersController#users_for_new_watcher), with extra filter conditions.
     def users_for_new_watcher
       scope = nil
-      if params[:q].blank? && @project.present?
-        scope = @project.users
+      if params[:q].blank?
+        if @project.present?
+          scope = @project.principals.assignable_watchers
+        elsif @projects.present? && @projects.size > 1
+          scope = Principal.joins(:members).where(:members => {:project_id => @projects}).assignable_watchers.distinct
+        end
       else
-        scope = User.all.limit(100)
+        scope = Principal.assignable_watchers.limit(100)
       end
+      return [] if scope.nil?
 
-      scope = add_conditions(scope)
+      scope = watcher_filter_add_conditions(scope)
 
-      users = scope.active.visible.sorted.like(params[:q]).to_a
+      users = scope.sorted.like(params[:q]).to_a
       if @watchables && @watchables.size == 1
-        users -= @watchables.first.watcher_users
+        watchable_object = @watchables.first
+        users -= watchable_object.visible_watcher_users
+      end
+      @watchables&.each do |watchable|
+        users.reject! {|user| !watchable.valid_watcher?(user)}
       end
       users
     end
 
     private
-    def add_conditions(scope)
+
+    def watcher_filter_add_conditions(scope)
+      principals = Principal.table_name
+
+      # custom field value
       if params[:cfv_q].present?
-        scope = scope.joins(:custom_values => :custom_field).
-                  merge(CustomValue.like(params[:cfv_q])).merge(CustomField.visible)
+        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(params[:cfv_q].to_s)}%"
+        customized_ids =
+          CustomValue.
+            joins(:custom_field).
+            merge(CustomField.visible).
+            where(:customized_type => 'Principal').
+            where("LOWER(#{CustomValue.table_name}.value) LIKE LOWER(?)", pattern).
+            select(:customized_id)
+        scope = scope.where(:id => customized_ids)
       end
+
+      # group
       if params[:group_id].present?
+        groups_users = "#{ActiveRecord::Base.table_name_prefix}groups_users#{ActiveRecord::Base.table_name_suffix}"
+        scope = scope.where(:type => 'User')
         if params[:group_id].to_i > 0
-          scope = scope.in_group(params[:group_id])
+          scope = scope.where("#{principals}.id IN (SELECT user_id FROM #{groups_users} WHERE group_id = ?)",
+                              params[:group_id].to_i)
         else
-          scope = scope.not_in_any_group
+          scope = scope.where("#{principals}.id NOT IN (SELECT user_id FROM #{groups_users})")
         end
       end
+
+      # role
       if params[:role_id].present?
-        scope = scope.joins(:members => :roles).
-                  where("#{Role.table_name}.id = ?", params[:role_id]).uniq
+        member_ids = Member.joins(:member_roles).
+                       where(MemberRole.table_name => {:role_id => params[:role_id].to_i})
+        member_ids = member_ids.where(:project_id => @project.id) if @project.present?
+        scope = scope.where(:id => member_ids.select(:user_id))
       end
+
       scope
     end
   end
 end
-
-WatchersController.prepend WatcherFilter::WatchersControllerPatch

@@ -8,7 +8,20 @@ Add control that filters issue watchers by group, role and custom field values.
 
 == Compatible
 
-Compatible with Redmine 4.0.x.
+Compatible with Redmine 6.0.x - 7.0.x (Rails 7.2 / 8.x, Zeitwerk autoloader).
+
+For Redmine 4.x, use the original version (v4.0.0-alpha) of this plugin.
+
+== Changes for Redmine 6/7
+
+* Rename Ruby module +WatcherFilter+ to +RedmineWatcherFilter+ to follow Zeitwerk naming rules
+  (fixes <tt>Zeitwerk::NameError</tt> on startup).
+* Remove +require_dependency+ / +unloadable+ (removed in Rails 7+).
+* Apply patches in init.rb (runs in +to_prepare+).
+* Replace removed <tt>Relation#uniq</tt> with +distinct+ and rewrite filter conditions as sub-queries,
+  so that groups (Principal) can be watcher candidates as in Redmine core.
+* Update watcher dialog view and JavaScript based on Redmine 7.0.4
+  (object_id for multiple issues, keep checked users across searches).
 
 == Install
 

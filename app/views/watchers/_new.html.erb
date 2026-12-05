@@ -1,8 +1,15 @@
 <%# -*- coding: utf-8-unix -*- %>
 
-<%# based on redmine v4.0.0 app/views/watchers/_new.html.erb %>
-
-<h3 class="title"><%= l(:permission_add_issue_watchers) %></h3>
+<%# based on redmine v7.0.4 app/views/watchers/_new.html.erb %>
+<%
+title =
+  if watchables.present?
+    l(:"permission_add_#{watchables.first.class.name.underscore}_watchers")
+  else
+    l(:permission_add_issue_watchers)
+  end
+-%>
+<h3 class="title"><%= title %></h3>
 
 <%= form_tag(watchables.present? ? watchers_path : watchers_append_path,
              :remote => true,
@@ -25,46 +32,22 @@
   </div>
   <%= javascript_tag do %>
 (function() {
-    var url = '<%= escape_javascript url_for(
+    var options = {
+        fieldId: 'user_search',
+        cfvFieldId: 'user_search_by_cfv',
+        groupFieldId: 'user_search_by_group',
+        roleFieldId: 'user_search_by_role',
+        targetId: 'users_for_watcher',
+        checkboxSelector: 'input[name="watcher[user_ids][]"]',
+        url: '<%= escape_javascript url_for(
                     :controller => 'watchers',
                     :action => 'autocomplete_for_user',
                     :object_type => (watchables.present? ? watchables.first.class.name.underscore : nil),
-                    :object_id => (watchables.present? && watchables.size == 1 ? watchables.first.id : nil),
+                    :object_id => (watchables.present? ? watchables.map(&:id) : nil),
                     :project_id => @project
-              ) %>';
-    WatcherFilter.observeSearchfield(
-        'user_search',
-        'user_search_by_cfv',
-        'user_search_by_group',
-        'user_search_by_role',
-        'users_for_watcher',
-        url
-    );
-    $('#user_search_by_group, #user_search_by_role').on(
-        'change',
-        function() {
-            WatcherFilter.search(
-                'user_search',
-                'user_search_by_cfv',
-                'user_search_by_group',
-                'user_search_by_role',
-                'users_for_watcher',
-                url
-            );
-        }
-    );
-    $('#new-watcher-form').on('ajax:success', function() {
-        if ($(this).parents('.ui-dialog-content').dialog('isOpen')) {
-            WatcherFilter.search(
-                'user_search',
-                'user_search_by_cfv',
-                'user_search_by_group',
-                'user_search_by_role',
-                'users_for_watcher',
-                url
-            );
-        }
-    });
+                  ) %>'
+    };
+    WatcherFilter.init(options);
 })();
   <% end %>
 
@@ -76,6 +59,6 @@
     <%= toggle_checkboxes_link('#users_for_watcher input') %>
     <%= submit_tag l(:watcher_filter_button_add_and_continue), :name => nil %>
     <%= submit_tag l(:button_add), :name => nil, :onclick => "hideModal(this);" %>
-    <%= submit_tag l(:button_cancel), :name => nil, :onclick => "hideModal(this);", :type => 'button' %>
+    <%= link_to_function l(:button_cancel), "hideModal(this);" %>
   </p>
 <% end %>

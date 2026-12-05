@@ -1,42 +1,107 @@
 // -*- coding: utf-8-unix -*-
 
+// based on redmine v7.0.4 app/assets/javascripts/application-legacy.js (observeSearchfield)
+// Adds custom field value / group / role conditions to the watcher search,
+// and keeps checked users across searches.
 var WatcherFilter = WatcherFilter || {
-    // based on redmine v4.0.0 public/javascripts/application.js#L553
-    observeSearchfield: function(fieldId, cfvFieldId, groupFieldId, roleFieldId, targetId, url) {
-        $(['#' + fieldId, '#' + cfvFieldId].join(',')).each(function() {
+    init: function(o) {
+        var $field = $('#' + o.fieldId);
+        if ($field.length === 0) { return; }
+        var $form = $field.closest('form');
+        var checkedValues = {};
+
+        var saveChecked = function() {
+            $form.find(o.checkboxSelector).not('.hidden-checked-value').each(function() {
+                if ($(this).prop('checked')) {
+                    checkedValues[$(this).val()] = true;
+                } else {
+                    delete checkedValues[$(this).val()];
+                }
+            });
+        };
+
+        var restoreChecked = function() {
+            $form.find(o.checkboxSelector).not('.hidden-checked-value').each(function() {
+                if (checkedValues[$(this).val()]) {
+                    $(this).prop('checked', true);
+                }
+            });
+            // keep values that are checked but not shown in the current result
+            $form.find('input.hidden-checked-value').remove();
+            $.each(checkedValues, function(val) {
+                if ($form.find(o.checkboxSelector + '[value="' + val + '"]').length === 0) {
+                    $form.append(
+                        $('<input type="hidden" class="hidden-checked-value">')
+                            .attr('name', 'watcher[user_ids][]').val(val)
+                    );
+                }
+            });
+        };
+
+        var search = function() {
+            saveChecked();
+            $.ajax({
+                url: o.url,
+                type: 'get',
+                data: {
+                    q: $field.val(),
+                    cfv_q: $('#' + o.cfvFieldId).val(),
+                    group_id: $('#' + o.groupFieldId).val(),
+                    role_id: $('#' + o.roleFieldId).val()
+                },
+                success: function(data) { $('#' + o.targetId).html(data); },
+                beforeSend: function() { $field.addClass('ajax-loading'); },
+                complete: function() {
+                    $field.removeClass('ajax-loading');
+                    restoreChecked();
+                }
+            });
+        };
+
+        // text fields: poll changes like Redmine's observeSearchfield
+        $(['#' + o.fieldId, '#' + o.cfvFieldId].join(',')).each(function() {
             var $this = $(this);
             $this.addClass('autocomplete');
             $this.attr('data-value-was', $this.val());
             var check = function() {
                 var val = $this.val();
-                if ($this.attr('data-value-was') != val){
+                if ($this.attr('data-value-was') != val) {
                     $this.attr('data-value-was', val);
-                    WatcherFilter.search(fieldId, cfvFieldId, groupFieldId, roleFieldId, targetId, url);
+                    search();
                 }
             };
+            var timer = setInterval(check, 300);
             var reset = function() {
                 if (timer) {
                     clearInterval(timer);
                     timer = setInterval(check, 300);
                 }
             };
-            var timer = setInterval(check, 300);
-            $this.bind('keyup click mousemove', reset);
+            $this.on('keyup click mousemove', reset);
         });
-    },
 
-    search: function(fieldId, cfvFieldId, groupFieldId, roleFieldId, targetId, url) {
-        var q = $('#' + fieldId).val();
-        var cfvQ = $('#' + cfvFieldId).val();
-        var groupId = $('#' + groupFieldId).val();
-        var roleId = $('#' + roleFieldId).val();
-        $.ajax({
-            url: url,
-            type: 'get',
-            data: { q: q, cfv_q: cfvQ, group_id: groupId, role_id: roleId },
-            success: function(data) { if (targetId) { $('#' + targetId).html(data); } },
-            beforeSend: function() { $('#' + fieldId).addClass('ajax-loading'); },
-            complete: function() { $('#' + fieldId).removeClass('ajax-loading'); }
+        // select boxes
+        $('#' + o.groupFieldId + ', #' + o.roleFieldId).on('change', search);
+
+        // checkbox state tracking
+        $form.on('change', o.checkboxSelector, function() {
+            if ($(this).prop('checked')) {
+                checkedValues[$(this).val()] = true;
+            } else {
+                delete checkedValues[$(this).val()];
+            }
+            restoreChecked();
+        });
+
+        // "Add and continue": reset selection and refresh the candidate list
+        $form.on('ajax:success', function(e) {
+            if (e.target !== $form[0]) { return; }
+            checkedValues = {};
+            $form.find('input.hidden-checked-value').remove();
+            var $dialog = $form.closest('.ui-dialog-content');
+            if ($dialog.length && $dialog.dialog('isOpen')) {
+                search();
+            }
         });
     }
 };
